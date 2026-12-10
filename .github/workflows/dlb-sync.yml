@@ -1,11 +1,10 @@
+
 name: DLB Results Sync
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
-  workflow_dispatch:      # lets you run it manually from the Actions tab
+  workflow_dispatch:
 
-# never run two syncs at the same time
+# Never run two syncs at the same time
 concurrency:
   group: dlb-sync
   cancel-in-progress: false

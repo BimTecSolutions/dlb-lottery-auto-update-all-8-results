@@ -75,9 +75,11 @@ LOTTERIES = {
     12: "Kapruka",
     13: "Sasiri",
     18: "Jaya Sampatha",
+    19: "Waasi",
 }
 
 LAGNA_WASANA_ID = 2
+WAASI_ID = 19
 
 
 def lottery_slug(name):
@@ -269,6 +271,35 @@ def extract_second_chance(elements):
 
 
 # ============================================================
+# WAASI
+# ============================================================
+
+def extract_waasi(element):
+    """
+    1 capital letter + three 2-digit numbers, read in page order.
+    The empty box has no text, so it is skipped.
+    """
+
+    letter = None
+
+    numbers = []
+
+    for text in element.stripped_strings:
+
+        if re.fullmatch(r"[A-Z]", text) and letter is None:
+            letter = text
+
+        elif re.fullmatch(r"\d{2}", text):
+            numbers.append(text)
+
+    return letter, numbers
+
+
+def waasi_complete(result):
+    return bool(result.get("letter")) and len(result.get("numbers", [])) == 3
+
+
+# ============================================================
 # FETCH MAIN DLB PAGE
 # ============================================================
 
@@ -399,6 +430,12 @@ def extract_current_results(html):
 
                 # keep leading zeros
                 numbers.append(value)
+
+        if "waasi" in lottery_name.lower():
+
+            lottery_name = "Waasi"
+
+            letter, numbers = extract_waasi(container)
 
         # RESULT ID + LOTTERY ID
 
@@ -594,6 +631,10 @@ def parse_history_html(
             if value:
                 numbers.append(value)
 
+        if lottery_id == WAASI_ID:
+
+            letter, numbers = extract_waasi(result_cell)
+
         result_id = None
 
         more_link = row.select_one(
@@ -675,6 +716,9 @@ def collect_lottery_draws(
             return
 
         if not result.get("numbers"):
+            return
+
+        if lottery_id == WAASI_ID and not waasi_complete(result):
             return
 
         key = (result["date"], result["draw_number"])
@@ -930,7 +974,9 @@ def write_draws(db, lottery_name, draws):
 def sync_lottery(session, db, lottery_id, lottery_name, current):
     """Returns the number of draws written."""
 
-    if not current.get("numbers"):
+    if not current.get("numbers") or (
+        lottery_id == WAASI_ID and not waasi_complete(current)
+    ):
 
         print("  Results not published yet - skipped.")
 

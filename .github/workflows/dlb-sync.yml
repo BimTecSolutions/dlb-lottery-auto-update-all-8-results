@@ -2,6 +2,8 @@
 name: DLB Results Sync
 
 on:
+  schedule:
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 # Never run two syncs at the same time
